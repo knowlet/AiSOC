@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Readable neutral helper text in both console themes.** Light and dark
+  `fg-subtle` now meet the normal-text contrast minimum on every neutral
+  surface. The light `fg-muted` token also covers hovered and inset surfaces
+  while preserving its distinction from helper text. Palette and browser
+  regressions cover the default chrome; custom branding and alpha treatments
+  still require checks in their rendered context.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every

@@ -99,6 +99,23 @@ back to dark instead of crashing the page.
 
 ## Accessibility
 
-Both palettes are tuned to meet **WCAG AA** for body copy and large text. The
-WCAG AA audit (WS-F2) wires `axe-core` into the test suite to catch
-regressions. See `axe-core` test files under `apps/web/src/test/a11y/`.
+The four neutral foreground tokens (`primary`, `secondary`, `muted`, and
+`subtle`) meet the **4.5:1 minimum for normal text** against each of the five
+opaque neutral surface tokens in both themes. `themeContrast.test.ts` reads
+the shipped CSS and checks all 40 pairs; run it with:
+
+```bash
+pnpm --filter @aisoc/web exec vitest run src/components/theme/themeContrast.test.ts
+```
+
+This palette contract does not establish whole-page WCAG conformance. Legacy
+literal colors, alpha backgrounds, element opacity, gradients, white-label
+colors, and severity or brand treatments need checks in their rendered
+context. Avoid reducing the opacity of meaningful helper text to make it less
+prominent.
+
+The browser journey `theme-text-contrast.spec.ts` checks rendered header,
+navigation-section, and footer helper text in both themes, including their
+translucent chrome backgrounds. The component-level `axe-core` tests in
+`apps/web/src/test/a11y.test.tsx` cover other semantics; their jsdom runs cannot
+establish rendered color contrast.

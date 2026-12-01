@@ -51,7 +51,7 @@
   --fg-primary: #e2e8f0;     /* slate-200,  body text default */
   --fg-secondary: #cbd5e1;   /* slate-300,  paragraph copy */
   --fg-muted: #9ca3af;       /* gray-400,   captions, labels */
-  --fg-subtle: #6b7280;      /* gray-500,   timestamps, helper text */
+  --fg-subtle: #858b98;      /* timestamps, helper text; 4.5:1 on neutral surfaces */
   --fg-inverse: #0f172a;     /* slate-900,  text on light buttons */
 
   /* Compatibility: legacy --background / --foreground used by `body`. */
@@ -83,8 +83,8 @@
 
   --fg-primary: #0f172a;         /* slate-900 */
   --fg-secondary: #334155;       /* slate-700 */
-  --fg-muted: #64748b;           /* slate-500 */
-  --fg-subtle: #94a3b8;          /* slate-400 */
+  --fg-muted: #56657b;           /* captions and labels */
+  --fg-subtle: #5f6d82;          /* helper text; 4.5:1 including hover/subtle surfaces */
   --fg-inverse: #f8fafc;
 
   --background: var(--surface-base);
