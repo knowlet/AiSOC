@@ -2,9 +2,9 @@
  * AiSOC Responder PWA service worker.
  *
  * Responsibilities:
- *  - App shell + static asset caching for offline-first access to /responder
- *  - Stale-while-revalidate for icons, fonts, and Next.js static chunks
- *  - Network-first for API calls with a graceful offline JSON fallback
+ *  - Public offline page + static asset caching
+ *  - Stale-while-revalidate for public icons, fonts, and Next.js static chunks
+ *  - Network-only for API calls with an explicit offline error
  *  - Web Push notifications for "agent needs approval" / "P0 alert" / case updates
  *  - notificationclick handling that routes responders directly to the right view
  *
@@ -12,16 +12,13 @@
  * changes — clients will discard old caches on activate.
  */
 
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.1.0';
 const SHELL_CACHE = `aisoc-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `aisoc-assets-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `aisoc-runtime-${CACHE_VERSION}`;
 
-// Minimum app shell — must be cacheable so the responder can launch offline
-// and at least see the last known triage state. /offline.html provides the
-// graceful fallback when the network is unavailable for an uncached route.
+// Only public, user-independent files belong in CacheStorage. HTML from an
+// authenticated route and RSC/API responses must never survive a session.
 const APP_SHELL = [
-  '/responder',
   '/offline.html',
   '/manifest.json',
   '/favicon.svg',
@@ -30,143 +27,91 @@ const APP_SHELL = [
   '/icons/icon-maskable.svg',
 ];
 
-// ────────────────────────────────────────────────────────────────────────────
-// Lifecycle
-// ────────────────────────────────────────────────────────────────────────────
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
+    caches.open(SHELL_CACHE)
       .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-      .catch((err) => {
-        // Best-effort: even if a single asset 404s during install, we still
-        // want the SW to take over rather than fail to register.
-        console.warn('[sw] shell precache partial failure', err);
-        return self.skipWaiting();
-      }),
+      .catch((err) => console.warn('[sw] public offline files unavailable', err))
+      .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener('activate', (event) => {
-  const allowed = new Set([SHELL_CACHE, ASSET_CACHE, RUNTIME_CACHE]);
+  const allowed = new Set([SHELL_CACHE, ASSET_CACHE]);
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => !allowed.has(k)).map((k) => caches.delete(k))),
-      )
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key.startsWith('aisoc-') && !allowed.has(key))
+          .map((key) => caches.delete(key)),
+      ))
       .then(() => self.clients.claim()),
   );
 });
 
-// ────────────────────────────────────────────────────────────────────────────
-// Fetch routing
-// ────────────────────────────────────────────────────────────────────────────
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
-  // Never intercept non-GET (POST approvals, mutations must always go to network)
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-
-  // Only handle same-origin requests; cross-origin (CDN/Auth) bypass to network.
   if (url.origin !== self.location.origin) return;
 
-  // 1. API + realtime → network-first with offline JSON fallback.
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/sse') ||
-    url.pathname.startsWith('/ws')
-  ) {
-    event.respondWith(networkFirst(request));
+  // Preserve online 401/403/5xx responses and give callers an explicit offline
+  // failure. Never look in any cache, even one left by an older worker.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/sse') || url.pathname.startsWith('/ws')) {
+    event.respondWith(networkOnly(request));
     return;
   }
 
-  // 2. Next.js static chunks + Google fonts → stale-while-revalidate.
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
-    event.respondWith(staleWhileRevalidate(request, ASSET_CACHE));
-    return;
-  }
-
-  // 3. HTML navigation → network-first with /offline.html fallback so the
-  //    responder always sees *something* when on the train.
   if (request.mode === 'navigate') {
     event.respondWith(navigationStrategy(request));
     return;
   }
 
-  // 4. Everything else → cache-first.
-  event.respondWith(cacheFirst(request));
+  // This allowlist deliberately excludes auth, RSC, downloads and arbitrary
+  // same-origin GETs. A future endpoint is network-only until proven public.
+  const isPublicAsset = APP_SHELL.includes(url.pathname)
+    || url.pathname.startsWith('/_next/static/')
+    || url.pathname.startsWith('/icons/')
+    || url.pathname.startsWith('/fonts/');
+  if (isPublicAsset && !request.headers.has('Authorization') && request.cache !== 'no-store') {
+    event.respondWith(staticAsset(request, event));
+  }
 });
 
-async function networkFirst(request) {
+async function networkOnly(request) {
   try {
-    const fresh = await fetch(request);
-    // Cache successful API GETs so list views still render offline.
-    if (fresh.ok) {
-      const cache = await caches.open(RUNTIME_CACHE);
-      cache.put(request, fresh.clone());
-    }
-    return fresh;
-  } catch (err) {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    return new Response(
-      JSON.stringify({
-        offline: true,
-        error: 'You are offline. Showing last cached state.',
-      }),
-      { status: 503, headers: { 'Content-Type': 'application/json' } },
-    );
+    return await fetch(request);
+  } catch {
+    return new Response(JSON.stringify({
+      offline: true,
+      error: 'You are offline. Reconnect to load current data.',
+    }), { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 }
 
-async function staleWhileRevalidate(request, cacheName) {
-  const cache = await caches.open(cacheName);
+async function staticAsset(request, event) {
+  const cache = await caches.open(ASSET_CACHE);
   const cached = await cache.match(request);
-  const fetchPromise = fetch(request)
-    .then((response) => {
-      if (response.ok) cache.put(request, response.clone());
-      return response;
-    })
-    .catch(() => cached);
-  return cached || fetchPromise;
+  const update = fetch(request).then(async (response) => {
+    if (response.ok && !response.redirected && !/\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control') || '')) {
+      // A quota/storage failure must not discard a successful network response.
+      try { await cache.put(request, response.clone()); } catch { /* best effort */ }
+    }
+    return response;
+  }).catch(() => null);
+  event.waitUntil(update.then(() => undefined));
+  return cached || await update || new Response('', { status: 503 });
 }
 
 async function navigationStrategy(request) {
   try {
-    const fresh = await fetch(request);
-    return fresh;
-  } catch (err) {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    const offline = await caches.match('/offline.html');
-    return (
-      offline ||
-      new Response('<h1>Offline</h1><p>AiSOC is offline.</p>', {
-        status: 503,
-        headers: { 'Content-Type': 'text/html' },
-      })
-    );
-  }
-}
-
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-  try {
-    const fresh = await fetch(request);
-    if (fresh.ok) {
-      const cache = await caches.open(ASSET_CACHE);
-      cache.put(request, fresh.clone());
-    }
-    return fresh;
-  } catch (err) {
-    return new Response('', { status: 504 });
+    return await fetch(request);
+  } catch {
+    // Never replay a previously cached authenticated page or RSC payload.
+    const offline = await (await caches.open(SHELL_CACHE)).match('/offline.html');
+    return offline || new Response('<h1>Offline</h1><p>Reconnect to load current data.</p>', {
+      status: 503,
+      headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' },
+    });
   }
 }
 

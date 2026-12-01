@@ -147,20 +147,20 @@
     <h1>You're offline</h1>
     <p>
       AiSOC Responder needs a connection to fetch live alerts and approvals.
-      Your last cached triage view is still available, and any approvals
-      queued while offline will be sent automatically once you reconnect.
+      Case data and approval actions are unavailable until you reconnect.
+      This page does not contain cached account or tenant data.
     </p>
     <div class="actions">
       <button class="primary" onclick="location.reload()">Retry connection</button>
-      <a class="btn secondary" href="/responder">Open last cached view</a>
+      <a class="btn secondary" href="/responder">Retry responder</a>
     </div>
     <div class="stack-card">
-      <h3>What still works offline</h3>
+      <h3>When you reconnect</h3>
       <ul>
-        <li>Read previously loaded alerts and cases</li>
-        <li>Queue approvals — they sync when you reconnect</li>
-        <li>Receive push notifications (if granted)</li>
-        <li>View on-call schedule snapshot</li>
+        <li>Load current alerts and cases</li>
+        <li>Review pending approvals before acting</li>
+        <li>Receive push notifications if enabled</li>
+        <li>Load the current on-call schedule</li>
       </ul>
     </div>
     <script>

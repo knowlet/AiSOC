@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Restrict the responder service worker to public static files. API responses,
+  authenticated pages, auth routes and React server-component requests no longer
+  enter its offline caches; activation removes previous AiSOC caches. Offline
+  API calls return an explicit 503, and offline navigation shows a public page
+  without cached account data. Real-browser cache-isolation tests cover account
+  and tenant switches, sign-out, old-cache cleanup and preserved HTTP errors.
+
 - **cross-spawn cleared from the critical command-injection range in every
   lockfile that held it** ([#2147](https://github.com/beenuar/AiSOC/pull/2147)).
   GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files;
