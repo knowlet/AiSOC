@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { ContextualActions } from '@/components/copilot/ContextualActions';
 import { SimpleRuleBuilder } from '@/components/detections/SimpleRuleBuilder';
+import { isImeComposing } from '@/lib/keyboard';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -1114,6 +1115,7 @@ function ChipInput({
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
+            if (isImeComposing(e.nativeEvent)) return;
             onCommit();
           }
         }}

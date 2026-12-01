@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttackChainTimeline, Case } from '@/lib/api';
+import { casesApi } from '@/lib/api';
 import { __setDemoModeForTests } from '@/lib/demoMode';
 import { NavigationTestProvider } from '@/test/NavigationTestProvider';
 
@@ -167,6 +168,27 @@ describe('CaseWorkspace', () => {
     renderWorkspace();
     expect(screen.getByRole('region', { name: 'Related cases' })).toBeInTheDocument();
     expect(screen.getByText('No related cases found')).toBeInTheDocument();
+  });
+
+  it.each([
+    { isComposing: true, keyCode: 13 },
+    { isComposing: false, keyCode: 229 },
+  ])('does not add an unfinished IME task (%j)', (key) => {
+    const addTask = vi.spyOn(casesApi, 'addTask').mockImplementation(() => new Promise(() => {}));
+    try {
+      renderWorkspace();
+      const input = screen.getByPlaceholderText('Add task and press ↵');
+      fireEvent.change(input, { target: { value: '確認登入來源' } });
+      fireEvent.keyDown(input, { key: 'Enter', ...key });
+      expect(addTask).not.toHaveBeenCalled();
+      expect(input).toHaveValue('確認登入來源');
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+      expect(addTask).toHaveBeenCalledExactlyOnceWith(
+        'INC-001', expect.objectContaining({ title: '確認登入來源' }),
+      );
+    } finally {
+      addTask.mockRestore();
+    }
   });
 
   it('renders the case header with title, severity, and MITRE chips', () => {

@@ -13,6 +13,7 @@ import { clsx } from 'clsx';
 import { format } from 'date-fns';
 import { EmptyState, EmptyStateIcons } from '@/components/ui/EmptyState';
 import { demoFallback } from '@/lib/demoFallback';
+import { isImeComposing } from '@/lib/keyboard';
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 // Static timestamps avoid SSR/client hydration mismatches (React error #418)
@@ -167,7 +168,12 @@ function LookupForm() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleLookup()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (isImeComposing(e.nativeEvent)) return;
+            void handleLookup();
+          }}
           placeholder="Enter IP, domain, hash, or URL…"
           className="flex-1 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-300 placeholder-gray-600 px-3 py-2 focus:outline-none focus:border-blue-500/50"
         />

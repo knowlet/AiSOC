@@ -22,6 +22,9 @@ export function SearchInput({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter' && onSearch) {
+        e.preventDefault();
+        // Safari can report the confirming Enter after compositionend.
+        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
         onSearch(value);
       }
       if (e.key === 'Escape') {

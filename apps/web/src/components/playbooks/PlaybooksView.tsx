@@ -26,6 +26,7 @@ import { demoFallback } from '@/lib/demoFallback';
 import { FailureBanner } from '@/components/ui/FailureBanner';
 import { describeApiFailure } from '@/lib/failure';
 import { apiFetch, authedFetcher } from '@/lib/api';
+import { isImeComposing } from '@/lib/keyboard';
 
 /** Filter snapshot stored by the backend as a saved-view preset. */
 type PlaybookFilterSnapshot = PlaybookGalleryFilters;
@@ -208,7 +209,12 @@ function CommunityPlaybooksTab() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && load(search, sortBy, 1)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              if (isImeComposing(e.nativeEvent)) return;
+              void load(search, sortBy, 1);
+            }}
             placeholder="Search community playbooks…"
             className="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none"
           />

@@ -20,6 +20,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { copilotApi, type CopilotMessage } from '@/lib/api';
 import { presentCopilotResponse } from '@/lib/copilotReply';
 import { canUseDemoData } from '@/lib/demoFallback';
+import { isImeComposing } from '@/lib/keyboard';
 
 const QUICK_PROMPTS = [
   'Summarize critical alerts in the last 24h.',
@@ -321,6 +322,7 @@ export function CopilotDock() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
+                      if (isImeComposing(e.nativeEvent)) return;
                       void send(input);
                     }
                   }}

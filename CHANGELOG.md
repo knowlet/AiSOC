@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Confirming text with an IME no longer triggers console Enter actions.**
+  Copilot composers, catalog and community searches, IOC lookup, case tasks,
+  rule tags and the shared search input ignore composition confirmation,
+  including Safari keyCode 229. Ordinary Enter and Shift+Enter keep their
+  existing behavior.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every

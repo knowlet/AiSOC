@@ -53,6 +53,7 @@ import { RelatedCasesPanel } from "./RelatedCasesPanel";
 import { ContextualActions } from "@/components/copilot/ContextualActions";
 import { canUseDemoData } from "@/lib/demoFallback";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { isImeComposing } from "@/lib/keyboard";
 
 type WorkspaceTab =
   | "overview"
@@ -1153,7 +1154,10 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                     value={newTask}
                     onChange={(e) => setNewTask(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") void addTask();
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      if (isImeComposing(e.nativeEvent)) return;
+                      void addTask();
                     }}
                     placeholder="Add task and press ↵"
                     className="flex-1 rounded-md border border-slate-700/70 bg-slate-900/40 px-2 py-1.5 text-xs text-slate-100 placeholder-slate-600 focus:border-emerald-500/40 focus:outline-none"

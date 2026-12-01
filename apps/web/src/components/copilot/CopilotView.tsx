@@ -27,6 +27,7 @@ import { presentCopilotResponse } from '@/lib/copilotReply';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { canUseDemoData } from '@/lib/demoFallback';
 import { describeApiFailure } from '@/lib/failure';
+import { isImeComposing } from '@/lib/keyboard';
 
 // ─── Suggested prompts ───────────────────────────────────────────────────────
 
@@ -490,6 +491,7 @@ export function CopilotView() {
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      if (isImeComposing(e.nativeEvent)) return;
       void send(input);
     }
   };

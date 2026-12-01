@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import clsx from 'clsx';
 import { canUseDemoData } from '@/lib/demoFallback';
 import { apiFetch } from '@/lib/api';
+import { isImeComposing } from '@/lib/keyboard';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -310,7 +311,12 @@ export function DetectionCatalog() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              if (isImeComposing(e.nativeEvent)) return;
+              handleSearch();
+            }}
             placeholder="Search rules…"
             className="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none"
           />
