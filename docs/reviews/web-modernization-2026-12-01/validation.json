@@ -1,0 +1,235 @@
+{
+  "date": "2026-12-01",
+  "base_repository": "beenuar/AiSOC",
+  "head_repository": "knowlet/AiSOC",
+  "base_sha": "47d2badc57730cee2915b09157f835dd102382ef",
+  "environment": {
+    "node": "22.23.5",
+    "pnpm": "8.15.1",
+    "next": "16.4.6",
+    "playwright": "1.65.1",
+    "chromium": "143.0.7499.0"
+  },
+  "browser_launch": "Standard Playwright headless defaults and custom executable path only; no disabled web security or single-process arguments.",
+  "full_core_or_docker_smoke": "not run",
+  "findings": [
+    {
+      "id": "F01",
+      "title": "fix(pwa): keep authenticated responses out of offline caches",
+      "branch": "fix/web-static-only-service-worker",
+      "commit_sha": "dfa6eaf42277d40851dbbae807d74027b348c9bc",
+      "tree_sha": "453ba11f06cc5a76ccc8221150f1b7338f54c343",
+      "web_unit_passed": 1411,
+      "web_unit_files": 140,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "8/8 shipped-worker Chromium checks; restored original worker/offline page gives 7 failures and 1 control pass.",
+      "limits": "Shipped service worker over a loopback HTTP fixture and real CacheStorage; synthetic identity headers. Not a real authentication/database/full console/push/HTTPS upgrade validation. Actual WebSocket handshakes do not enter this fetch listener."
+    },
+    {
+      "id": "F02",
+      "title": "fix(community): report unavailable detection installation honestly",
+      "branch": "fix/community-honest-detection-install",
+      "commit_sha": "f8324dfce25a96a9c9b26874eef08d643ee5b63c",
+      "tree_sha": "02ca5fefcaf2752545175149d1662851e86f212e",
+      "web_unit_passed": 1415,
+      "web_unit_files": 141,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "4 API checks; 73 with existing permission tests; 4 component checks; 1 production-browser journey. API negative: 1 failure/3 controls; component negative: 4 failures.",
+      "limits": "Production ASGI router and permission dependency with fixture authentication, without lifespan/external services; browser responses synthetic. Full API suite is not green: 5,752 passed, 330 skipped, 1 xfailed, 24 failed. The exact 24 failures also fail on untouched base because of missing optional socksio for the environment proxy and unavailable external DNS. This PR does not implement rule persistence or activation."
+    },
+    {
+      "id": "F03",
+      "title": "fix(cases): link report actions to the real report workspace",
+      "branch": "fix/cases-report-export-action",
+      "commit_sha": "e6978180b379334c81be06566648cde893b328b0",
+      "tree_sha": "37d414ed10d2bbcbc6a3ffd29b7e7491ae094bc8",
+      "web_unit_passed": 1414,
+      "web_unit_files": 141,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "3 component checks and 2 production-browser journeys. Restoring the original card reproduces all 3 component failures.",
+      "limits": "Real Next navigation with synthetic HTTP responses. Report absence stays honest; a restored report's PDF HTTP 503 stays visible and retryable with no download event. No real production-generated PDF was validated."
+    },
+    {
+      "id": "F04",
+      "title": "fix(console): prevent Enter actions during IME composition",
+      "branch": "fix/web-ime-safe-enter-actions",
+      "commit_sha": "93113d14496d5103de8fb13dd2577e8486ba6c90",
+      "tree_sha": "b39d770a251e8f87b6bd7b5c6141cb6d9f8c86bb",
+      "web_unit_passed": 1429,
+      "web_unit_files": 141,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "32 targeted component checks and 4 development-browser journeys. Unit negative: 16 failures/16 controls; browser negative: 4 failures.",
+      "limits": "Synthetic composition/keyCode 229 browser events; no native OS IME, Safari engine or screen reader. The shared SearchInput is not currently imported by the console. Production build is separate from the development-server browser evidence."
+    },
+    {
+      "id": "F05",
+      "title": "fix(console): use native modality for shared dialogs",
+      "branch": "fix/web-modal-keyboard-access",
+      "commit_sha": "7e23f38f5ca4f42aaf807d7e241d3b0f36055676",
+      "tree_sha": "6b56393fb7b62d95d723e4b51f117533a0c77e89",
+      "web_unit_passed": 1420,
+      "web_unit_files": 141,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "33 targeted component checks and 3 development-browser journeys. Unit negative: 6 failures/3 controls; browser negative: 3 failures.",
+      "limits": "Exactly CreateCaseModal, EditConnectorModal and CommandPalette. Browser focus/modality is real; jsdom only shims open/close state. Chromium 143 backdrop wheel still moves scrollY from 0 to 500; scroll containment is progressive. The full suite of 1,420 tests, lint and build passed before removal of 3 runtime-ignored test-query options; the following 33 targeted tests, changed-file lint and generated-route tsc passed, with no production-source change."
+    },
+    {
+      "id": "F06",
+      "title": "fix(console): keep mobile navigation and header usable",
+      "branch": "fix/web-mobile-shell-navigation",
+      "commit_sha": "20ac6e342f5552bcfa3fa9be54e7eae807be8811",
+      "tree_sha": "7927f8f57bc64ed42be857d24a60cc6dac6ede32",
+      "web_unit_passed": 1411,
+      "web_unit_files": 140,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "12 development and 12 production-browser checks. Four focused reversions each reproduce 2 intended failures; original baseline was 7 failures/1 control.",
+      "limits": "Real Next with synthetic API data and blocked service workers. Tests cover responsive reachability and specific selection paths, not real tenant authorization, screen-reader speech or a complete listbox model. Existing TimeWindowSelector arrow highlighting does not move DOM focus or aria-activedescendant. Demo-banner offset is wired but not deployment-tested."
+    },
+    {
+      "id": "F07",
+      "title": "fix(theme): improve neutral console text contrast",
+      "branch": "fix/web-subtle-text-contrast",
+      "commit_sha": "1bf40f0dbfbd14642dfd02d2384ddecb2ba5a5d6",
+      "tree_sha": "1237de2d55fa6a6957274af1aec05d61edcedb2e",
+      "web_unit_passed": 1451,
+      "web_unit_files": 141,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "40 opaque palette pairs; 2 browser cases per development/production server, covering 6 samples. Palette negative: 12 failures/28 controls; browser negative: 2 failures.",
+      "limits": "Forty opaque neutral pairs plus six computed-color chrome samples, including alpha composition. Not whole-page WCAG conformance. Legacy literal colors, custom branding, opacity/gradients, severity colors and forced-colors remain outside the contract; legacy Settings styling remains visible in the light screenshot."
+    },
+    {
+      "id": "F08",
+      "title": "fix(web): enforce generated route types in checks and builds",
+      "branch": "fix/web-route-type-build-gates",
+      "commit_sha": "4d6462e4053afb61a61a5d0a02b05dacdb36d8ee",
+      "tree_sha": "01a270615788091bf78d5f1ada758c2f63b7117f",
+      "web_unit_passed": 1411,
+      "web_unit_files": 140,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "3 real Next/TypeScript CLI checks. Original package/config produces 2 intended failures and 1 valid-contract control pass.",
+      "limits": "Real installed CLIs and production configuration with temporary route fixtures. Current console has no identified route-type failure. Full console production build passed with type validation; a Docker image was not built."
+    },
+    {
+      "id": "F09",
+      "title": "feat(web): add a browser security header baseline",
+      "branch": "feat/web-browser-security-headers",
+      "commit_sha": "18c9f2d9525b6980aa4e5fa0ea5d900a8d1e3405",
+      "tree_sha": "ab917c43679154cd4046f24e9a29cefdd0561055",
+      "web_unit_passed": 1411,
+      "web_unit_files": 140,
+      "eslint_errors": 0,
+      "eslint_existing_warnings": 97,
+      "new_lint_warnings": 0,
+      "production_build": "passed",
+      "generated_route_typecheck": "passed",
+      "regressions": "4 real Next HTTP/Chromium checks in development and 4 in production. Original headers config gives 3 intended failures/1 same-origin control pass.",
+      "limits": "Actual Next responses and actual Chromium framing enforcement; only the foreign-origin embedder is a fixture. No strict script CSP, Trusted Types, COOP/COEP or HSTS. Cross-origin embedding is intentionally blocked. SSO, CDN/TLS/proxy, Firefox/Safari and full CORE remain deployment acceptance work."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "F02-catalog-review.png",
+      "bytes": 100306,
+      "blob_sha": "1a030afc6b8ca2aa10a6c7ecd4383056dc1cb069",
+      "caption": "F02 after: explicitly synthetic catalog rule, unavailable installation and focused rule disclosure."
+    },
+    {
+      "name": "F03-case-report-link.png",
+      "bytes": 103001,
+      "blob_sha": "48f24f6bdbe27ed4e73af79d2d505674356aa256",
+      "caption": "F03 after: explicitly synthetic case with keyboard-focused View Report link. Auxiliary503 responses are intentional fixtures."
+    },
+    {
+      "name": "F05-case-promotion-dialog.png",
+      "bytes": 129611,
+      "blob_sha": "141b1e4f833c74085622ced6bf8b493535b48e4a",
+      "caption": "F05 after: native case-promotion dialog with initial focus; synthetic fixture data."
+    },
+    {
+      "name": "F05-command-palette-dialog.png",
+      "bytes": 129125,
+      "blob_sha": "032d2905d6ce42d7c08f5e6cf477a036d7507e7a",
+      "caption": "F05 after: native command palette with focused search input."
+    },
+    {
+      "name": "F05-connector-editor-dialog.png",
+      "bytes": 117653,
+      "blob_sha": "5b72803e663e45aa78d459cfe4670e609b45e9fa",
+      "caption": "F05 after: native connector editor; synthetic fixture data."
+    },
+    {
+      "name": "F06-before-320.png",
+      "bytes": 61664,
+      "blob_sha": "5280b375f4c72cbc8bd255d2ef260d740a5bd280",
+      "caption": "F06 before, development server: header starts 240px into a 320px viewport."
+    },
+    {
+      "name": "F06-context-controls-768.png",
+      "bytes": 91755,
+      "blob_sha": "41e766b32d4b9daca608e6bdf701282c191c73f1",
+      "caption": "F06 after, production server: time-window and tenant controls remain available at 768px."
+    },
+    {
+      "name": "F06-header-320.png",
+      "bytes": 45392,
+      "blob_sha": "f82cf583d418e7a6096d828d83df84e8015cd21d",
+      "caption": "F06 after, production server: header fits the 320px viewport."
+    },
+    {
+      "name": "F06-navigation-open.png",
+      "bytes": 50928,
+      "blob_sha": "0e639d259a6f55c17b66d9a1edc219d2dcd05f9e",
+      "caption": "F06 after, production server: native mobile navigation with reachable controls."
+    },
+    {
+      "name": "F07-before-light.png",
+      "bytes": 169416,
+      "blob_sha": "01bd16b7a8d64b151cd0e521a6dee1554b3c68f6",
+      "caption": "F07 before, development server: default light theme with faint neutral helper text."
+    },
+    {
+      "name": "F07-dark-chrome.png",
+      "bytes": 139825,
+      "blob_sha": "b5cb30b7e791c84d3e11aaee81f8f1c6cef8b9e6",
+      "caption": "F07 after, production server: stronger dark neutral chrome."
+    },
+    {
+      "name": "F07-light-chrome.png",
+      "bytes": 134057,
+      "blob_sha": "6baa015b3bd6bd57438ce0e1eefc0c0e34bda5c3",
+      "caption": "F07 after, production server: stronger light neutral chrome. Existing legacy Settings colors are outside this fix."
+    }
+  ]
+}
