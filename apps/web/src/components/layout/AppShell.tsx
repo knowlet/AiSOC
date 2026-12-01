@@ -7,6 +7,8 @@ import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { TimeWindowProvider } from './TimeWindowProvider';
 import { TenantProvider } from './TenantProvider';
+import { TimeWindowSelector } from './TimeWindowSelector';
+import { TenantSwitcher } from './TenantSwitcher';
 import { CopilotDock } from '@/components/copilot/CopilotDock';
 import { DemoBanner } from '@/components/demo/DemoBanner';
 import { DemoAutoLogin } from '@/components/demo/DemoAutoLogin';
@@ -75,7 +77,15 @@ export function AppShell({ children, demoMode }: AppShellProps) {
         {/* Renders nothing; it corrects the tab title a build-time
             `metadata` export could not know the tenant for. */}
         <BrandedDocumentTitle />
-        <Sidebar />
+        <Sidebar
+          demoOffset={demo}
+          contextControls={(
+            <>
+              <TimeWindowSelector variant="full" placement="top-start" />
+              <TenantSwitcher placement="top-start" />
+            </>
+          )}
+        />
         <div className="md:ml-60">
           <TopBar demoOffset={demo} />
           <main className={`${topPadClass} min-h-screen`}>

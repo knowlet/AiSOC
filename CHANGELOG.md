@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Console navigation and header on narrow screens.** The header uses the
+  full viewport below the desktop-sidebar breakpoint and keeps its controls
+  within the available width. Mobile navigation opens as a native modal with
+  a close button, Escape/backdrop dismissal, and focus restoration; closed
+  navigation links are no longer off-screen keyboard stops. Resizing back to
+  desktop restores the normal sidebar, and the mobile launcher respects the
+  demo-banner offset. Time-window and tenant controls remain available in the
+  sidebar below the wide-header breakpoint, with menus opening upward inside
+  the mobile drawer.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every

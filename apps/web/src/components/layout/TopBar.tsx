@@ -123,18 +123,18 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
 
   return (
     <header
-      className={`fixed left-60 right-0 h-16 flex items-center justify-between px-6 bg-surface-raised/90 backdrop-blur-sm border-b border-surface-border z-20 ${
+      className={`fixed left-0 right-0 h-16 flex items-center justify-between gap-2 pl-16 pr-3 md:left-60 md:px-6 bg-surface-raised/90 backdrop-blur-sm border-b border-surface-border z-20 ${
         demoOffset ? 'top-9' : 'top-0'
       }`}
     >
       {/* Page title */}
-      <div>
-        <h1 className="text-base font-semibold text-fg-primary leading-tight">{routeInfo.title}</h1>
-        <p className="text-xs text-fg-subtle">{routeInfo.description}</p>
+      <div className="min-w-0 flex-1 xl:flex-initial">
+        <h1 className="truncate text-base font-semibold text-fg-primary leading-tight">{routeInfo.title}</h1>
+        <p className="hidden truncate text-xs text-fg-subtle sm:block">{routeInfo.description}</p>
       </div>
 
       {/* Center: command palette launcher */}
-      <div className="flex-1 max-w-lg mx-8">
+      <div className="shrink-0 xl:mx-4 xl:max-w-lg xl:flex-1">
         <button
           type="button"
           onClick={openPalette}
@@ -142,7 +142,8 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
           className="group relative flex w-full items-center gap-3 rounded-lg border border-surface-border bg-surface-card/60 px-3 py-2 text-left text-sm text-fg-muted transition-all hover:border-brand-500/40 hover:bg-surface-card focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
         >
           <svg
-            className="h-4 w-4 text-fg-subtle transition-colors group-hover:text-fg-secondary"
+            className="h-4 w-4 shrink-0 text-fg-subtle transition-colors group-hover:text-fg-secondary"
+            aria-hidden="true"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -154,23 +155,23 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
             />
           </svg>
-          <span className="flex-1 truncate text-fg-muted group-hover:text-fg-secondary">
+          <span className="hidden flex-1 truncate text-fg-muted group-hover:text-fg-secondary xl:block">
             Search alerts, cases, rules, or run a command…
           </span>
-          <kbd className="pointer-events-none rounded bg-surface-hover px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-fg-secondary">
+          <kbd className="pointer-events-none hidden rounded bg-surface-hover px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-fg-secondary xl:block">
             {shortcut}
           </kbd>
         </button>
       </div>
 
       {/* Right: time window, tenant, role badge, clock, theme toggle, notifications, user */}
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 md:gap-3">
         {/*
           v1.5 W4: Global time-window selector. Lives next to the tenant
           switcher in the TopBar so every page reads from the same context.
           Hidden on small screens to keep the bar from wrapping.
         */}
-        <div className="hidden md:block">
+        <div className="hidden xl:block">
           <TimeWindowSelector />
         </div>
 
@@ -179,7 +180,7 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
           tenants they can pivot into; for standalone tenants this collapses
           into a read-only badge.
         */}
-        <div className="hidden md:block">
+        <div className="hidden xl:block">
           <TenantSwitcher />
         </div>
 
@@ -190,15 +191,15 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
           renders even when userRole is null so the slot doesn't reflow as it
           resolves.
         */}
-        <div className="hidden lg:block">
+        <div className="hidden 2xl:block">
           <RoleBadge role={userRole} />
         </div>
 
         {/* Divider between v1.5 console context and existing top-bar chrome. */}
-        <div className="hidden lg:block h-6 w-px bg-surface-border" aria-hidden />
+        <div className="hidden 2xl:block h-6 w-px bg-surface-border" aria-hidden />
 
         {/* Clock */}
-        <div className="text-right hidden lg:block">
+        <div className="text-right hidden 2xl:block">
           <p className="text-sm font-mono text-fg-secondary" suppressHydrationWarning>{timeStr}</p>
           <p className="text-xs text-fg-subtle" suppressHydrationWarning>{dateStr}</p>
         </div>
@@ -233,7 +234,7 @@ export function TopBar({ demoOffset = false }: TopBarProps) {
           <div className="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-xs font-bold text-white">
             SO
           </div>
-          <div className="hidden lg:block">
+          <div className="hidden 2xl:block">
             <p className="text-xs font-medium text-fg-secondary">SOC Analyst</p>
             <p className="text-xs text-fg-subtle">Admin</p>
           </div>

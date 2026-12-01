@@ -19,6 +19,8 @@ interface TimeWindowSelectorProps {
   variant?: 'compact' | 'full';
   /** Optional className for layout overrides at the call site. */
   className?: string;
+  /** Footer controls open upward so their options stay in the viewport. */
+  placement?: 'bottom-end' | 'top-start';
 }
 
 /**
@@ -37,6 +39,7 @@ interface TimeWindowSelectorProps {
 export function TimeWindowSelector({
   variant = 'compact',
   className,
+  placement = 'bottom-end',
 }: TimeWindowSelectorProps) {
   const { window: active, setWindow } = useTimeWindow();
   const [open, setOpen] = useState(false);
@@ -61,6 +64,13 @@ export function TimeWindowSelector({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A hidden copy or a popup beneath another modal must not consume
+        // the active dialog's Escape.
+        const menu = menuRef.current;
+        const eventDialog = e.target instanceof Element ? e.target.closest('dialog') : null;
+        if (menu?.getClientRects().length && menu.closest('dialog') === eventDialog) {
+          e.preventDefault();
+        }
         setOpen(false);
         buttonRef.current?.focus();
       }
@@ -171,7 +181,10 @@ export function TimeWindowSelector({
           tabIndex={-1}
           aria-label="Select time window"
           onKeyDown={onMenuKey}
-          className="absolute right-0 z-30 mt-1.5 min-w-[10rem] overflow-hidden rounded-md border border-surface-border bg-surface-raised shadow-lg ring-1 ring-black/5 focus:outline-none"
+          className={clsx(
+            'absolute z-30 min-w-[10rem] overflow-hidden rounded-md border border-surface-border bg-surface-raised shadow-lg ring-1 ring-black/5 focus:outline-none',
+            placement === 'top-start' ? 'bottom-full left-0 mb-1.5' : 'right-0 mt-1.5',
+          )}
         >
           <ul className="py-1">
             {TIME_WINDOWS.map((w, idx) => {

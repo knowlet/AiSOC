@@ -6,6 +6,8 @@ import { useTenant } from '@/components/layout/TenantProvider';
 
 interface TenantSwitcherProps {
   className?: string;
+  /** Footer controls open upward and fit the sidebar's available width. */
+  placement?: 'bottom-end' | 'top-start';
 }
 
 /**
@@ -23,7 +25,7 @@ interface TenantSwitcherProps {
  * dropdown) so the chrome still telegraphs the active tenant without
  * pretending switching is possible.
  */
-export function TenantSwitcher({ className }: TenantSwitcherProps) {
+export function TenantSwitcher({ className, placement = 'bottom-end' }: TenantSwitcherProps) {
   const { current, available, setTenant, loading, error } = useTenant();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -47,6 +49,13 @@ export function TenantSwitcher({ className }: TenantSwitcherProps) {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A hidden copy or a popup beneath another modal must not consume
+        // the active dialog's Escape.
+        const menu = menuRef.current;
+        const eventDialog = e.target instanceof Element ? e.target.closest('dialog') : null;
+        if (menu?.getClientRects().length && menu.closest('dialog') === eventDialog) {
+          e.preventDefault();
+        }
         setOpen(false);
         buttonRef.current?.focus();
       }
@@ -125,12 +134,12 @@ export function TenantSwitcher({ className }: TenantSwitcherProps) {
       <div
         title={error ?? `Tenant: ${current.name}`}
         className={clsx(
-          'inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-card/60 px-2.5 py-1 text-xs text-fg-secondary',
+          'inline-flex max-w-full items-center gap-1.5 rounded-md border border-surface-border bg-surface-card/60 px-2.5 py-1 text-xs text-fg-secondary',
           className,
         )}
       >
         <TenantIcon />
-        <span className="max-w-[10rem] truncate font-medium text-fg-primary">
+        <span className="min-w-0 max-w-[10rem] truncate font-medium text-fg-primary">
           {current.name}
         </span>
       </div>
@@ -146,10 +155,10 @@ export function TenantSwitcher({ className }: TenantSwitcherProps) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Active tenant: ${current.name}. Click to switch.`}
-        className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-card/60 px-2.5 py-1 text-xs text-fg-secondary transition-colors hover:border-brand-500/40 hover:bg-surface-card hover:text-fg-primary focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-surface-border bg-surface-card/60 px-2.5 py-1 text-xs text-fg-secondary transition-colors hover:border-brand-500/40 hover:bg-surface-card hover:text-fg-primary focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
       >
         <TenantIcon />
-        <span className="max-w-[10rem] truncate font-medium text-fg-primary">
+        <span className="min-w-0 max-w-[10rem] truncate font-medium text-fg-primary">
           {current.name}
         </span>
         <svg
@@ -176,7 +185,10 @@ export function TenantSwitcher({ className }: TenantSwitcherProps) {
           ref={menuRef}
           role="dialog"
           aria-label="Switch tenant"
-          className="absolute right-0 z-30 mt-1.5 w-72 overflow-hidden rounded-md border border-surface-border bg-surface-raised shadow-lg ring-1 ring-black/5"
+          className={clsx(
+            'absolute z-30 overflow-hidden rounded-md border border-surface-border bg-surface-raised shadow-lg ring-1 ring-black/5',
+            placement === 'top-start' ? 'bottom-full left-0 mb-1.5 w-full' : 'right-0 mt-1.5 w-72',
+          )}
         >
           <div className="border-b border-surface-border px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">
             Switch tenant

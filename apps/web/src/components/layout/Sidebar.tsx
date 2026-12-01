@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
@@ -381,7 +381,23 @@ const navSections: NavSection[] = [
   },
 ];
 
-export function Sidebar() {
+const MOBILE_NAVIGATION_QUERY = '(width < 48rem)';
+
+function mobileViewportSnapshot() {
+  return window.matchMedia(MOBILE_NAVIGATION_QUERY).matches;
+}
+
+function desktopServerSnapshot() {
+  return false;
+}
+
+interface SidebarProps {
+  demoOffset?: boolean;
+  /** Shared shell controls shown here when the header becomes compact. */
+  contextControls?: React.ReactNode;
+}
+
+export function Sidebar({ demoOffset = false, contextControls }: SidebarProps) {
   // Resolved server-side from the organisation this tenant belongs to. An
   // unbranded deployment gets the platform defaults from the same call, so
   // there is one code path rather than two that drift.
@@ -393,6 +409,29 @@ export function Sidebar() {
   const { version: consoleVersion } = useConsoleVersion();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navigationId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const subscribeToViewport = useCallback((onChange: () => void) => {
+    const query = window.matchMedia(MOBILE_NAVIGATION_QUERY);
+    const update = () => {
+      setMobileOpen(false);
+      onChange();
+    };
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const isMobile = useSyncExternalStore(
+    subscribeToViewport,
+    mobileViewportSnapshot,
+    desktopServerSnapshot,
+  );
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (mobileOpen && !dialog.open) dialog.showModal();
+    if (!mobileOpen && dialog.open) dialog.close();
+  }, [isMobile, mobileOpen]);
 
   // Only a white-labelled organisation overrides the chrome. An unbranded
   // deployment keeps the compiled Tailwind palette, so the platform console
@@ -417,37 +456,13 @@ export function Sidebar() {
     return pathname.startsWith(href);
   };
 
-  return (
+  // Render one navigation tree: a normal sidebar on desktop and a native
+  // modal only on mobile. The server sidebar is CSS-hidden below md until
+  // hydration resolves the viewport, so off-screen links cannot take focus.
+  const content = (
     <>
-      {/* Mobile hamburger */}
-      <button
-        type="button"
-        aria-label="Open navigation"
-        onClick={() => setMobileOpen(true)}
-        className="md:hidden fixed top-4 left-4 z-40 p-2 rounded-lg bg-surface-card/90 text-fg-secondary hover:text-fg-primary"
-      >
-        <svg className="w-5 h-5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
-
-      {/* Backdrop */}
-      {mobileOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-30 bg-black/60"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-    <aside
-      aria-label="Application sidebar"
-      className={clsx(
-        'fixed inset-y-0 left-0 w-60 flex flex-col bg-surface-raised/95 border-r border-surface-border z-40 transition-transform duration-200',
-        mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-      )}
-    >
       {/* Logo */}
-      <div className="flex items-center gap-3 px-5 h-16 border-b border-surface-border">
+      <div className="flex shrink-0 items-center gap-3 px-5 h-16 border-b border-surface-border">
         <div
           className="flex-shrink-0 w-8 h-8 rounded-lg bg-brand-600/20 border border-brand-600/30 flex items-center justify-center overflow-hidden"
           style={brandFrameStyle}
@@ -464,9 +479,9 @@ export function Sidebar() {
             </span>
           )}
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           {branding.is_white_labelled ? (
-            <span className="text-fg-primary font-bold text-base tracking-tight" style={{ color: branding.primary_color }}>
+            <span className="block truncate text-fg-primary font-bold text-base tracking-tight" style={{ color: branding.primary_color }}>
               {branding.product_name}
             </span>
           ) : (
@@ -477,6 +492,18 @@ export function Sidebar() {
             </>
           )}
         </div>
+        {isMobile && (
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+            className="ml-auto shrink-0 rounded-md p-2 text-fg-secondary hover:bg-surface-hover"
+          >
+            <svg className="h-5 w-5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 6l12 12M6 18L18 6" />
+            </svg>
+          </button>
+        )}
         {/* No status pill here. There is no data source in this file, so the
             green animated "Live" dot that used to sit beside the product name
             rendered on every page including one whose API was entirely down.
@@ -485,7 +512,7 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+      <nav aria-label="Main navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 px-3 space-y-5">
         {navSections.map((section, si) => (
           <div key={si}>
             {section.title && (
@@ -529,7 +556,12 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-surface-border">
+      <div className="shrink-0 p-4 border-t border-surface-border">
+        {contextControls && (
+          <div className="mb-4 flex flex-col gap-2 xl:hidden">
+            {contextControls}
+          </div>
+        )}
         <div className="flex items-center gap-2 text-xs text-fg-subtle">
           {/* Nothing until the answer arrives, then the answer — including
               "unknown". A placeholder here would be a guess rendered in the
@@ -548,7 +580,51 @@ export function Sidebar() {
           </a>
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Open navigation"
+        aria-controls={navigationId}
+        aria-expanded={isMobile && mobileOpen}
+        onClick={() => setMobileOpen(true)}
+        className={clsx(
+          'md:hidden fixed left-4 z-40 p-2 rounded-lg bg-surface-card/90 text-fg-secondary hover:text-fg-primary',
+          demoOffset ? 'top-[52px]' : 'top-4',
+        )}
+      >
+        <svg className="w-5 h-5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      {isMobile ? (
+        <dialog
+          ref={dialogRef}
+          id={navigationId}
+          aria-label="Navigation"
+          onCancel={() => setMobileOpen(false)}
+          onClose={() => setMobileOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setMobileOpen(false);
+          }}
+          className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 backdrop:bg-black/60"
+        >
+          <div className="flex h-full w-60 max-w-[calc(100dvw-1.5rem)] flex-col border-r border-surface-border bg-surface-raised">
+            {content}
+          </div>
+        </dialog>
+      ) : (
+        <aside
+          id={navigationId}
+          aria-label="Application sidebar"
+          className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-surface-border bg-surface-raised/95 md:flex"
+        >
+          {content}
+        </aside>
+      )}
     </>
   );
 }
