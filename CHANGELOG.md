@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Generate Next.js route validators before the console TypeScript gate and
+  retain TypeScript validation inside production builds, including the Docker
+  build path. A clean checkout can no longer skip generated route contracts.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every
