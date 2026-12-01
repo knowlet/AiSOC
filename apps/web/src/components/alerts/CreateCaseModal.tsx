@@ -12,6 +12,7 @@ import {
   type CaseSeverity,
 } from '@/lib/api';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import { Modal, setDialogAutofocus } from '@/components/ui/Modal';
 
 // Alerts carry an extra `info` severity that cases don't model; fold it into
 // the lowest case severity so promotion never sends an invalid value.
@@ -49,6 +50,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
   );
   const [selectedCaseId, setSelectedCaseId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Only load the existing-case list once the analyst switches to that tab.
   const { data: openCases, isLoading: casesLoading } = useSWR(
@@ -70,9 +72,11 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
 
   const handleSubmit = async () => {
     if (submitting) return;
+    setSubmitError(null);
 
     if (mode === 'new') {
       if (title.trim().length < 3) {
+        setSubmitError('Case title must be at least 3 characters.');
         toast.error('Case title must be at least 3 characters.');
         return;
       }
@@ -90,6 +94,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
         });
         goToCase(created);
       } catch {
+        setSubmitError('Could not create the case. Please try again.');
         toast.error('Could not create the case. Please try again.');
       } finally {
         setSubmitting(false);
@@ -99,6 +104,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
 
     // mode === 'existing'
     if (!selectedCaseId) {
+      setSubmitError('Pick a case to add this alert to.');
       toast.error('Pick a case to add this alert to.');
       return;
     }
@@ -107,6 +113,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
       const updated = await casesApi.linkAlerts(selectedCaseId, [alert.id]);
       goToCase(updated);
     } catch {
+      setSubmitError('Could not link the alert. Please try again.');
       toast.error('Could not link the alert. Please try again.');
     } finally {
       setSubmitting(false);
@@ -114,24 +121,22 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      className="max-w-lg"
       aria-label="Create or update case from alert"
-      onClick={onClose}
+      aria-busy={submitting}
+      dismissible={!submitting}
+      onClose={onClose}
     >
-      <div
-        className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-900 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full max-w-lg rounded-xl border border-gray-800 bg-gray-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-800 px-5 py-4">
-          <h2 className="text-base font-semibold text-white">
+          <h1 className="text-base font-semibold text-white">
             Promote alert to case
-          </h2>
+          </h1>
           <button
             type="button"
             onClick={onClose}
+            disabled={submitting}
             className="text-gray-400 hover:text-white"
             aria-label="Close"
           >
@@ -146,7 +151,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
           <div className="inline-flex rounded-lg bg-gray-800 p-0.5 text-sm">
             <button
               type="button"
-              onClick={() => setMode('new')}
+              onClick={() => { setMode('new'); setSubmitError(null); }}
               className={clsx(
                 'px-3 py-1.5 rounded-md font-medium transition-colors',
                 mode === 'new' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:text-white',
@@ -156,7 +161,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
             </button>
             <button
               type="button"
-              onClick={() => setMode('existing')}
+              onClick={() => { setMode('existing'); setSubmitError(null); }}
               className={clsx(
                 'px-3 py-1.5 rounded-md font-medium transition-colors',
                 mode === 'existing' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:text-white',
@@ -168,6 +173,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
         </div>
 
         <div className="space-y-4 px-5 py-4">
+          {submitError && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
           {mode === 'new' ? (
             <>
               <div>
@@ -176,6 +182,8 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
                 </label>
                 <input
                   id="case-title"
+                  ref={setDialogAutofocus}
+                  autoFocus
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -220,6 +228,8 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
               </label>
               <select
                 id="case-existing"
+                ref={setDialogAutofocus}
+                autoFocus
                 value={selectedCaseId}
                 onChange={(e) => setSelectedCaseId(e.target.value)}
                 disabled={casesLoading}
@@ -247,6 +257,7 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
           <button
             type="button"
             onClick={onClose}
+            disabled={submitting}
             className="rounded-lg px-4 py-2 text-sm font-medium text-gray-300 hover:text-white"
           >
             {t('common.cancel')}
@@ -265,6 +276,6 @@ export function CreateCaseModal({ open, onClose, alert }: CreateCaseModalProps) 
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

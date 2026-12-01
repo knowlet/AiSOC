@@ -16,7 +16,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Command } from 'cmdk';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { Modal, setDialogAutofocus } from '@/components/ui/Modal';
 import toast from 'react-hot-toast';
 
 interface PaletteAction {
@@ -208,126 +209,115 @@ export function CommandPalette() {
     return recentGroup ? [navGroup, quickGroup, recentGroup] : [navGroup, quickGroup];
   }, [recent, pathname, navigate, close]);
 
+  if (!open) return null;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="palette"
-          className="fixed inset-0 z-[60] flex items-start justify-center pt-[12vh] px-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.12 }}
-          aria-modal="true"
-          role="dialog"
-          aria-label="Command palette"
+    <Modal
+      onClose={close}
+      aria-label="Command palette"
+      className="mt-[12vh] max-w-xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ y: -8, opacity: 0, scale: 0.98 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ duration: 0.14, ease: 'easeOut' }}
+        className="relative w-full max-w-xl rounded-xl border border-gray-700/70 bg-[#0d121b] shadow-2xl shadow-black/50 overflow-hidden"
+      >
+        <Command
+          label="AiSOC command palette"
+          loop
+          className="flex flex-col"
         >
-          {/* Backdrop */}
-          <button
-            type="button"
-            aria-label="Close command palette"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={close}
-          />
-
-          <motion.div
-            initial={{ y: -8, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -8, opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="relative w-full max-w-xl rounded-xl border border-gray-700/70 bg-[#0d121b] shadow-2xl shadow-black/50 overflow-hidden"
-          >
-            <Command
-              label="AiSOC command palette"
-              loop
-              className="flex flex-col"
+          <div className="flex items-center gap-2 border-b border-gray-800/80 px-4 py-3">
+            <svg
+              className="w-4 h-4 text-gray-500 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
             >
-              <div className="flex items-center gap-2 border-b border-gray-800/80 px-4 py-3">
-                <svg
-                  className="w-4 h-4 text-gray-500 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                  />
-                </svg>
-                <Command.Input
-                  autoFocus
-                  placeholder="Type a command, search a page, or ask the Copilot…"
-                  className="flex-1 bg-transparent text-sm text-gray-200 placeholder-gray-500 outline-none"
-                />
-                <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1.5 py-0.5 text-[10px] font-mono text-gray-500">
-                  ESC
-                </kbd>
-              </div>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <Command.Input
+              ref={setDialogAutofocus}
+              autoFocus
+              placeholder="Type a command, search a page, or ask the Copilot…"
+              className="flex-1 bg-transparent text-sm text-gray-200 placeholder-gray-500 outline-none"
+            />
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close command palette"
+              className="rounded border border-gray-700 bg-gray-900/70 px-2 py-1 text-[10px] font-mono text-gray-400 hover:text-white"
+            >
+              ESC
+            </button>
+          </div>
 
-              <Command.List className="max-h-[60vh] overflow-y-auto py-2">
-                <Command.Empty className="px-4 py-6 text-center text-xs text-gray-500">
-                  No matches. Try “alerts”, “hunt”, or “copilot”.
-                </Command.Empty>
+          <Command.List className="max-h-[60vh] overflow-y-auto py-2">
+            <Command.Empty className="px-4 py-6 text-center text-xs text-gray-500">
+              No matches. Try “alerts”, “hunt”, or “copilot”.
+            </Command.Empty>
 
-                {groups.map((group) => (
-                  <Command.Group
-                    key={group.id}
-                    heading={group.heading}
-                    className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500"
+            {groups.map((group) => (
+              <Command.Group
+                key={group.id}
+                heading={group.heading}
+                className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500"
+              >
+                {group.items.map((item) => (
+                  <Command.Item
+                    key={item.id}
+                    value={`${item.label} ${item.hint ?? ''} ${(item.keywords ?? []).join(' ')}`}
+                    onSelect={() => {
+                      void item.perform();
+                    }}
+                    className="group flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-300 cursor-pointer aria-selected:bg-blue-600/15 aria-selected:text-blue-200"
                   >
-                    {group.items.map((item) => (
-                      <Command.Item
-                        key={item.id}
-                        value={`${item.label} ${item.hint ?? ''} ${(item.keywords ?? []).join(' ')}`}
-                        onSelect={() => {
-                          void item.perform();
-                        }}
-                        className="group flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-300 cursor-pointer aria-selected:bg-blue-600/15 aria-selected:text-blue-200"
-                      >
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {item.hint && (
-                          <span className="text-[11px] text-gray-600 group-aria-selected:text-blue-300/80 truncate max-w-[40%] text-right">
-                            {item.hint}
-                          </span>
-                        )}
-                        {item.shortcut && (
-                          <span className="flex items-center gap-0.5">
-                            {item.shortcut.map((key) => (
-                              <kbd
-                                key={key}
-                                className="rounded border border-gray-700 bg-gray-900/60 px-1 py-0.5 text-[10px] font-mono text-gray-400"
-                              >
-                                {key}
-                              </kbd>
-                            ))}
-                          </span>
-                        )}
-                      </Command.Item>
-                    ))}
-                  </Command.Group>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.hint && (
+                      <span className="text-[11px] text-gray-600 group-aria-selected:text-blue-300/80 truncate max-w-[40%] text-right">
+                        {item.hint}
+                      </span>
+                    )}
+                    {item.shortcut && (
+                      <span className="flex items-center gap-0.5">
+                        {item.shortcut.map((key) => (
+                          <kbd
+                            key={key}
+                            className="rounded border border-gray-700 bg-gray-900/60 px-1 py-0.5 text-[10px] font-mono text-gray-400"
+                          >
+                            {key}
+                          </kbd>
+                        ))}
+                      </span>
+                    )}
+                  </Command.Item>
                 ))}
-              </Command.List>
+              </Command.Group>
+            ))}
+          </Command.List>
 
-              <div className="flex items-center justify-between border-t border-gray-800/80 px-4 py-2 text-[11px] text-gray-600">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1">
-                    <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↑</kbd>
-                    <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↓</kbd>
-                    navigate
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↵</kbd>
-                    select
-                  </span>
-                </div>
-                <span className="hidden sm:inline">AiSOC · ⌘K to toggle</span>
-              </div>
-            </Command>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          <div className="flex items-center justify-between border-t border-gray-800/80 px-4 py-2 text-[11px] text-gray-600">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1">
+                <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↑</kbd>
+                <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↓</kbd>
+                navigate
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="rounded border border-gray-700 bg-gray-900/70 px-1 py-0.5 font-mono text-gray-500">↵</kbd>
+                select
+              </span>
+            </div>
+            <span className="hidden sm:inline">AiSOC · ⌘K to toggle</span>
+          </div>
+        </Command>
+      </motion.div>
+    </Modal>
   );
 }

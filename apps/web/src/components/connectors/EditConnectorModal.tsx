@@ -22,9 +22,10 @@
  * new ingest token the sender has to be reconfigured with.
  */
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { Modal, setDialogAutofocus } from '@/components/ui/Modal';
 import {
   connectorsApi,
   type Connector,
@@ -111,18 +112,14 @@ export function EditConnectorModal({ connector, onClose, onSaved }: EditConnecto
   // Keyed on the id, so opening another instance starts a fresh form while a
   // list refresh — a new object for the same instance — keeps what the
   // operator has typed.
-  return (
-    <AnimatePresence>
-      {connector && (
-        <EditConnectorDialog
-          key={connector.id}
-          connector={connector}
-          onClose={onClose}
-          onSaved={onSaved}
-        />
-      )}
-    </AnimatePresence>
-  );
+  return connector ? (
+    <EditConnectorDialog
+      key={connector.id}
+      connector={connector}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  ) : null;
 }
 
 type CatalogState = 'loading' | 'ready' | 'missing' | 'error';
@@ -139,6 +136,8 @@ function EditConnectorDialog({
   const [initialValues, setInitialValues] = useState<FormValues>({});
   const [values, setValues] = useState<FormValues>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const titleId = useId();
 
   // The schema comes from the catalog; the stored settings come from the row
   // the list already holds, so there is no second request for them.
@@ -171,14 +170,6 @@ function EditConnectorDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [saving, onClose]);
-
   const fields = useMemo(() => entry?.fields ?? [], [entry]);
   const patch = useMemo(
     () => buildConnectorPatch(fields, initialValues, values),
@@ -189,12 +180,16 @@ function EditConnectorDialog({
   const dirty = nameChanged || patch.auth_config !== undefined || patch.connector_config !== undefined;
 
   const handleSave = async () => {
+    if (saving) return;
+    setSaveError(null);
     if (!trimmedName) {
+      setSaveError('Please give this connector an instance name');
       toast.error('Please give this connector an instance name');
       return;
     }
     const missing = missingRequiredFields(fields, values);
     if (missing.length > 0) {
+      setSaveError(`Required: ${missing.join(', ')}`);
       toast.error(`Required: ${missing.join(', ')}`);
       return;
     }
@@ -212,40 +207,36 @@ function EditConnectorDialog({
       onSaved?.(updated);
       onClose();
     } catch (err) {
-      toast.error(describeApiError(err, 'Failed to save connector'));
+      const message = describeApiError(err, 'Failed to save connector');
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Fragment>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-      />
-
+    <Modal
+      onClose={onClose}
+      dismissible={!saving}
+      lightDismiss={false}
+      aria-labelledby={titleId}
+      aria-busy={saving}
+      className="max-w-2xl backdrop:backdrop-blur-sm"
+    >
       <motion.div
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: 0.98 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
       >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-connector-title"
           className="pointer-events-auto w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl border border-gray-800 bg-gray-950 shadow-2xl flex flex-col"
         >
           <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-gray-800">
             <div className="min-w-0">
-              <h2 id="edit-connector-title" className="text-base font-semibold text-gray-100">
+              <h1 id={titleId} className="text-base font-semibold text-gray-100">
                 Edit {connector.name}
-              </h2>
+              </h1>
               <p className="text-xs text-gray-500 mt-0.5">
                 Only the fields you change are saved. Stored credentials are never shown; leave a
                 credential blank to keep it.
@@ -265,6 +256,7 @@ function EditConnectorDialog({
           </div>
 
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+            {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
             <div>
               <label
                 htmlFor="edit-connector-name"
@@ -275,6 +267,8 @@ function EditConnectorDialog({
               </label>
               <input
                 id="edit-connector-name"
+                ref={setDialogAutofocus}
+                autoFocus
                 type="text"
                 value={instanceName}
                 onChange={(e) => setInstanceName(e.target.value)}
@@ -355,11 +349,11 @@ function EditConnectorDialog({
               {saving && (
                 <span className="animate-spin w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full" />
               )}
-              Save changes
+              {saving ? 'Saving changes…' : 'Save changes'}
             </button>
           </div>
         </div>
       </motion.div>
-    </Fragment>
+    </Modal>
   );
 }

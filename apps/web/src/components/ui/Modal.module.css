@@ -1,0 +1,10 @@
+/* Non-overflowing scroll containment is progressive enhancement in older
+   engines. Root overflow stays unchanged to avoid layout shifts on opening. */
+.modal:modal {
+  overscroll-behavior: contain;
+}
+
+.modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

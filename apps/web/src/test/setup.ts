@@ -20,6 +20,21 @@ import 'vitest-axe/extend-expect';
 // without per-file boilerplate. WS-F2.
 expect.extend({ toHaveNoViolations });
 
+// jsdom has the dialog element but not its imperative lifecycle methods.
+// This only models open/close state and the queued close event. Native focus,
+// inertness, Escape and top-layer behavior are covered by browser journeys.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (returnValue?: string) {
+    if (!this.open) return;
+    this.open = false;
+    if (returnValue !== undefined) this.returnValue = returnValue;
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
+  };
+}
+
 afterEach(() => {
   cleanup();
   // SWR keeps a *module-scoped* cache that survives across tests in the

@@ -206,6 +206,7 @@ describe('EditConnectorModal', () => {
 
     expect(api.update).not.toHaveBeenCalled();
     expect(toastMock.error).toHaveBeenCalledWith('Required: Okta domain');
+    expect(screen.getByRole('alert')).toHaveTextContent('Required: Okta domain');
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -218,6 +219,7 @@ describe('EditConnectorModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('API 422 Unprocessable Entity'));
+    expect(screen.getByRole('alert')).toHaveTextContent('API 422 Unprocessable Entity');
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });

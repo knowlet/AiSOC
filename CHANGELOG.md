@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Case promotion, connector editing and the command palette now use native
+  modal dialogs.** Keyboard focus stays in the active dialog, Escape dismisses
+  it, and closing returns focus to the trigger. Busy forms retain their close
+  guard, errors remain visible inside the modal, and backdrop dismissal has a
+  fallback for browsers without the `closedby` attribute.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every

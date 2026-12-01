@@ -116,6 +116,7 @@ describe('creating a new case from the modal', () => {
 
     expect(createCase).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Case title must be at least 3 characters.');
   });
 
   it('reports a failed create instead of navigating to a case that does not exist', async () => {
@@ -125,6 +126,7 @@ describe('creating a new case from the modal', () => {
     await userEvent.click(screen.getByRole('button', { name: /create case/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not create the case. Please try again.');
     expect(push).not.toHaveBeenCalled();
   });
 });
@@ -151,6 +153,7 @@ describe('attaching the alert to an existing case', () => {
 
     expect(linkAlerts).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick a case to add this alert to.');
   });
 });
 
