@@ -1,0 +1,44 @@
+# Adoption snapshot
+
+Collected by `scripts/adoption_snapshot.py`, refreshed monthly by
+`.github/workflows/adoption-snapshot.yml`. Everything here comes from
+public GitHub and registry APIs — the project ships no usage telemetry
+that phones home.
+
+A value of **not measured** means the source could not be read on that
+run. It does not mean zero. The two get conflated constantly and the
+difference matters: one is a fact about users, the other is a fact
+about our tooling.
+
+## Latest — 2026-12-01
+
+### Reach
+
+- Stars: 8,728
+- Forks: 926
+- Unique visitors (14d): not measured
+- Unique cloners (14d): not measured
+
+### Conversion
+
+- Contributors: 36
+- Release asset downloads (all time): 805
+
+### Package downloads (last month)
+
+- npm `aisoc`: not measured
+- npm `@aisoc/mcp`: not measured
+- npm `@aisoc/sdk`: not measured
+- PyPI `aisoc-sandbox`: 2,163
+- PyPI `aisoc-cli`: 78
+- PyPI `aisoc-sdk`: 80
+- PyPI `aisoc-plugin-sdk`: 84
+- PyPI `aisoc-detections`: 80
+
+### Why some values are missing
+
+- traffic/views unavailable (HTTP 403; needs push access)
+- traffic/clones unavailable (HTTP 403; needs push access)
+- npm aisoc: not published yet
+- npm @aisoc/mcp: not published yet
+- npm @aisoc/sdk: not published yet
