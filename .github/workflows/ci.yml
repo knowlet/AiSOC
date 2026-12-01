@@ -79,6 +79,25 @@ jobs:
           path: apps/web/coverage/
           retention-days: 7
 
+  web-browser-headers:
+    name: Web — Browser security headers (HTTP + Chromium)
+    runs-on: ubuntu-latest
+    needs: web-lint
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:headers
+
   # ──────────────────────────────────────────────
   # Build the Next.js web app
   # ──────────────────────────────────────────────

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Set console-owned browser headers for MIME sniffing, referrer disclosure,
+  same-origin framing, plugin objects and base-URL restrictions. Preserve
+  hashed-font cache headers and existing script/worker behavior; this baseline
+  does not claim to enforce a strict script CSP or cross-origin isolation.
+
 - **cross-spawn cleared from the critical command-injection range in every
   lockfile that held it** ([#2147](https://github.com/beenuar/AiSOC/pull/2147)).
   GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files;

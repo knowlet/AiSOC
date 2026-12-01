@@ -165,6 +165,21 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          {
+            key: 'Content-Security-Policy',
+            // A bounded baseline: retain same-origin embeds and current inline
+            // bootstrap scripts. Strict script/worker policy needs its own
+            // report-only rollout across SSO, Monaco and realtime connections.
+            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+          },
+        ],
+      },
+      {
         source: '/fonts/:file*.woff2',
         headers: [
           {
