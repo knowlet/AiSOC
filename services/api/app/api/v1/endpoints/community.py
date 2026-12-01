@@ -11,7 +11,7 @@ PUT    /community/plugins/{id}/review       – admin: approve/reject submission
 POST   /community/detections/publish        – submit Sigma detection rule
 GET    /community/detections                – paginated Sigma rule catalog
 GET    /community/detections/{id}           – get rule detail
-POST   /community/detections/{id}/install   – install rule to tenant detection set
+POST   /community/detections/{id}/install   – reports installation unavailable
 
 POST   /community/playbooks/submit          – submit a playbook
 GET    /community/playbooks                 – browse community playbooks
@@ -520,12 +520,14 @@ async def install_community_detection(
     detection_id: str,
     current_user: Annotated[AuthUser, Depends(require_permission("rules:write"))],
 ) -> dict[str, str]:
-    """Install a community detection rule to the tenant."""
+    """Refuse installation until a tenant persistence and engine path exists."""
     d = _community_detections.get(detection_id)
     if not d:
         raise HTTPException(status_code=404, detail="Detection not found")
-    d["install_count"] += 1
-    return {"message": f"Detection {detection_id} installed", "title": d["title"]}
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Community detection installation is not available. No rule was installed.",
+    )
 
 
 # ── Playbook endpoints ────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import clsx from 'clsx';
 import { canUseDemoData } from '@/lib/demoFallback';
 import { apiFetch } from '@/lib/api';
@@ -87,25 +87,12 @@ function StarRating({ rating, count }: { rating: number; count: number }) {
 }
 
 function DetectionCard({ rule }: { rule: DetectionRule }) {
-  const [installing, setInstalling] = useState(false);
-  const [installed, setInstalled] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
-
-  const handleInstall = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setInstalling(true);
-    try {
-      await apiFetch(`/api/v1/community/detections/${rule.id}/install`, { method: 'POST' });
-      setInstalled(true);
-    } catch {
-      // ignore
-    } finally {
-      setInstalling(false);
-    }
-  };
+  const detailId = useId();
 
   const toggleDetail = async () => {
+    if (loadingDetail) return;
     if (detail !== null) {
       setDetail(null);
       return;
@@ -125,8 +112,7 @@ function DetectionCard({ rule }: { rule: DetectionRule }) {
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-xl border border-zinc-700/60 bg-zinc-800/60 p-4 hover:border-zinc-600 transition-colors cursor-pointer"
-      onClick={toggleDetail}
+      className="flex flex-col gap-3 rounded-xl border border-zinc-700/60 bg-zinc-800/60 p-4"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -179,32 +165,37 @@ function DetectionCard({ rule }: { rule: DetectionRule }) {
         </div>
       )}
 
-      {/* Install button */}
+      {/* Reviewing a catalog item does not install a tenant detection. */}
       <div className="flex items-center justify-between pt-2 border-t border-zinc-700/40">
         <span className="text-xs text-zinc-600">by {rule.author}</span>
         <button
-          onClick={handleInstall}
-          disabled={installing || installed}
-          className={clsx(
-            'rounded px-2.5 py-1 text-xs font-medium transition-colors',
-            installed
-              ? 'bg-emerald-900/40 text-emerald-300 cursor-default'
-              : 'bg-zinc-700 text-zinc-200 hover:bg-zinc-600'
-          )}
+          type="button"
+          disabled
+          className="rounded px-2.5 py-1 text-xs font-medium text-zinc-400 cursor-not-allowed"
         >
-          {installed ? '✓ Installed' : installing ? '…' : 'Install Rule'}
+          Install unavailable
         </button>
       </div>
 
       {/* Expandable YAML */}
-      {(loadingDetail || detail !== null) && (
-        <div
-          className="mt-1 rounded-lg bg-zinc-900 p-3 text-xs font-mono text-zinc-300 overflow-auto max-h-64 whitespace-pre"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {loadingDetail ? 'Loading…' : detail}
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={toggleDetail}
+        aria-disabled={loadingDetail}
+        aria-expanded={loadingDetail || detail !== null}
+        aria-controls={detailId}
+        aria-label={`${detail !== null ? 'Hide' : 'View'} rule: ${rule.name}`}
+        className="self-start rounded bg-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-600"
+      >
+        {loadingDetail ? 'Loading…' : detail !== null ? 'Hide rule' : 'View rule'}
+      </button>
+      <div
+        id={detailId}
+        hidden={!loadingDetail && detail === null}
+        className="mt-1 rounded-lg bg-zinc-900 p-3 text-xs font-mono text-zinc-300 overflow-auto max-h-64 whitespace-pre"
+      >
+        {loadingDetail ? 'Loading…' : detail}
+      </div>
     </div>
   );
 }
@@ -295,7 +286,10 @@ export function DetectionCatalog() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-100">Detection Catalog</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Browse and install community Sigma detection rules for your SOC.
+            Browse and review community Sigma detection rules for your SOC.
+          </p>
+          <p className="mt-2 text-sm text-zinc-300">
+            Installation is not available. Reviewing a rule here does not enable it in your tenant.
           </p>
         </div>
         <div className="text-sm text-zinc-500">

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Community detection installation now returns an explicit unavailable response
+  instead of incrementing an install counter without enabling a tenant rule. The
+  catalog identifies installation as unavailable and keeps rule-content review
+  accessible from the keyboard; it no longer displays an unverified installed state.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every
