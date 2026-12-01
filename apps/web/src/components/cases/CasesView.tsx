@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AnalystWorkload } from "./AnalystWorkload";
 import useSWR from "swr";
 import Link from "next/link";
-import toast from "react-hot-toast";
 import { casesApi, type Case, type CasesResponse } from "@/lib/api";
 import { clsx } from "clsx";
 import { format } from "date-fns";
@@ -114,8 +113,8 @@ function CaseCard({ c }: { c: Case }) {
   const detailHref = `/cases/${encodeURIComponent(c.caseNumber ?? c.id)}`;
 
   return (
-    <Link href={detailHref} className="block">
-      <div className="bg-gray-900/60 border border-gray-800/60 rounded-xl p-5 hover:border-gray-700 hover:bg-gray-900/80 transition-all group">
+    <article>
+      <div className="relative bg-gray-900/60 border border-gray-800/60 rounded-xl p-5 hover:border-gray-700 hover:bg-gray-900/80 transition-all group">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
@@ -135,7 +134,9 @@ function CaseCard({ c }: { c: Case }) {
               </span>
             </div>
             <h3 className="text-sm font-medium text-gray-200 group-hover:text-white truncate">
-              {c.title}
+              <Link href={detailHref} className="after:absolute after:inset-0 after:rounded-xl">
+                {c.title}
+              </Link>
             </h3>
             <div className="flex items-center gap-3 mt-2">
               <span className="text-xs text-gray-500">#{displayId}</span>
@@ -167,14 +168,12 @@ function CaseCard({ c }: { c: Case }) {
                 ))}
               </div>
             )}
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                toast.success("Incident report generated — downloading PDF");
-              }}
-              className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100"
+            <Link
+              href={`${detailHref}?tab=report`}
+              aria-label={`View Report for ${c.title}`}
+              className="relative z-10 flex min-h-6 items-center gap-1 text-xs text-gray-400 hover:text-blue-400 transition-colors"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -182,12 +181,12 @@ function CaseCard({ c }: { c: Case }) {
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
               </svg>
-              {t("common.export")} Report
-            </button>
+              View Report
+            </Link>
           </div>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 

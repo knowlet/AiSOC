@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The case-list report action now opens the selected case's Report tab, where
+  existing reports can be reviewed and downloaded. It no longer claims a PDF
+  was generated without requesting one. Report navigation is a separate visible
+  link, so keyboard and touch users can reach it without hovering over a card.
+
 ### Security
 
 - **cross-spawn cleared from the critical command-injection range in every
