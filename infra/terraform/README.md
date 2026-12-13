@@ -69,9 +69,49 @@ aws dynamodb create-table \
   --region us-east-1
 ```
 
-If you want a different bucket/table/region, edit the `backend "s3"` block
-**before** the first `terraform init` — moving state after the fact is
-operationally painful.
+The backend key is static: changing `-var="environment=staging"` does not
+select a different state. Planning a second environment against the same
+state can propose changes to resources belonging to the first environment.
+
+For a new deployment, use a distinct state key per environment (and a
+separate checkout or Terraform data directory per environment). For
+example, for staging in the same state bucket:
+
+```bash
+terraform init -backend-config="key=infra/staging/terraform.tfstate"
+terraform plan -var="environment=staging" -var="aws_region=us-east-1"
+```
+
+Use the same environment and backend configuration for subsequent commands.
+For stronger isolation, use separate AWS accounts or buckets and restrict
+state access to the relevant environment's deployment role. State contains
+sensitive values, including generated database credentials; do not publish
+state or saved plans as public CI artifacts.
+
+For an existing deployment, keep its current key until an intentional
+state migration has been planned. Do not switch to an empty key and apply:
+verify the destination, back up the source state securely, and use
+`terraform init -migrate-state` when moving existing state. Verify the
+resource inventory and review the resulting plan before applying.
+
+### Detect configuration drift
+
+Run a read-only plan periodically using the already-initialized backend,
+the same variable values as the deployed environment, and credentials
+sufficient to read the managed resources and acquire the state lock:
+
+```bash
+terraform plan -refresh-only -detailed-exitcode -input=false \
+  -var="environment=staging" -var="aws_region=us-east-1"
+```
+
+Exit status 0 means no detected changes, 1 means an error (not a clean
+result), and 2 means changes were detected. A normal plan with
+`-detailed-exitcode` additionally checks the declared configuration against
+the refreshed infrastructure. Send nonzero results to the operator for
+review; do not automatically apply a refresh-only or normal plan.
+The repository's infrastructure CI performs formatting and validation,
+not a plan against an operator's live AWS account.
 
 ## Deploy
 
@@ -131,8 +171,9 @@ MSK at all (run the in-cluster Kafka from the Helm bundle instead).
 terraform destroy -var="environment=prod"
 ```
 
-RDS and OpenSearch take a final snapshot before deletion (set explicitly in
-the modules). The S3 state bucket and DynamoDB lock table are **not** managed
+RDS has deletion protection enabled and is configured to take a final
+snapshot when deletion is permitted. OpenSearch is not provisioned by this
+stack. The S3 state bucket and DynamoDB lock table are **not** managed
 by this configuration and survive `destroy`.
 
 ## Alternate cloud skeletons
