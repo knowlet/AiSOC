@@ -122,3 +122,38 @@ async def test_watermark_never_advances_past_in_flight_work(monkeypatch) -> None
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         await worker.stop()
+
+
+@pytest.mark.asyncio
+async def test_failed_commit_retries_without_another_alert(monkeypatch) -> None:
+    """The broker's first refusal must not become an acknowledged watermark."""
+
+    class FlakyConsumer(RecordingConsumer):
+        async def commit(self, offsets: dict | None = None) -> None:
+            await super().commit(offsets)
+            # An earlier tick may see the alert still in flight and commit
+            # offset 41. Only fail the first attempt to acknowledge alert 41.
+            if _watermarks(self)[-1] == 42:
+                if _watermarks(self).count(42) == 1:
+                    raise OSError("temporary broker outage")
+                acknowledged.set()
+
+    acknowledged = asyncio.Event()
+    consumer = FlakyConsumer([_msg(41)])
+    worker = _worker(monkeypatch, consumer)
+    processed = []
+
+    async def _patched(self, message):
+        processed.append(message["alert_id"])
+        return True
+
+    monkeypatch.setattr(type(worker), "_process_with_retry", _patched)
+    task = asyncio.create_task(worker._attempt_start())
+    try:
+        await asyncio.wait_for(acknowledged.wait(), timeout=1)
+        assert _watermarks(consumer)[-2:] == [42, 42]
+        assert processed == ["a41"]
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await worker.stop()

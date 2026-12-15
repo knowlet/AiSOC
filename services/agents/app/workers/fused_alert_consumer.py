@@ -692,7 +692,6 @@ class FusedAlertTriageWorker:
                         pend = [o for (pp, o) in _inflight if pp == part]
                         wm = min(pend) if pend else _highest[part] + 1
                         if wm > _committed.get(part, -1):
-                            _committed[part] = wm
                             offsets[TopicPartition(self._topic, part)] = OffsetAndMetadata(wm, "")
                     if not offsets:
                         continue
@@ -701,8 +700,12 @@ class FusedAlertTriageWorker:
                         return
                     try:
                         await consumer.commit(offsets)
-                    except Exception as commit_exc:  # noqa: BLE001 — reprocess on restart
+                    except Exception as commit_exc:  # noqa: BLE001 — retry on the next timer tick
                         logger.warning("auto_triage_worker.commit_failed", error=str(commit_exc))
+                    else:
+                        # A request is not an acknowledgement. Keep failed offsets
+                        # eligible even if no further messages arrive.
+                        _committed.update({tp.partition: meta.offset for tp, meta in offsets.items()})
 
             _commit_task = asyncio.create_task(_commit_watermarks())
             async for msg in self._consumer:
