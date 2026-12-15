@@ -19,8 +19,7 @@ from typing import Any
 import structlog
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from app.core.cost_telemetry import record_llm_call
-from app.llm import safe_ainvoke
+from app.llm import InvocationCost, safe_ainvoke
 from app.llm.factory import make_chat_model, resolve_model_alias
 from app.llm.prompt_registry import prompt_text
 from app.prompt_serialization import summarize_structure_for_llm
@@ -203,19 +202,15 @@ async def run_report_writer(state_dict: dict[str, Any]) -> dict[str, Any]:
     try:
         # Text-only cache hits omit finish metadata. An identical retry
         # must not reclassify truncated narrative as a complete report.
-        response = await safe_ainvoke(llm, messages, cache_response=False)
+        cost = InvocationCost(step="report_writer", tool="llm.report_writer")
+        response = await safe_ainvoke(llm, messages, cache_response=False, invocation_cost=cost)
         latency_ms = int((time.monotonic() - t_llm) * 1000)
         metadata = getattr(response, "response_metadata", None) or {}
         usage = metadata.get("token_usage") or getattr(response, "usage_metadata", None) or {}
         tokens = usage.get("total_tokens", 0) or 0
-        # Tier 1.6: record cost telemetry on the active CostTracker.
-        call_record = record_llm_call(
-            response,
-            model=model,
-            latency_ms=latency_ms,
-            step="report_writer",
-            tool="llm.report_writer",
-        )
+        call_record = cost.record
+        if call_record is not None:
+            tokens = call_record.prompt_tokens + call_record.completion_tokens
         # None when nothing could price the call — see app/core/gateway_cost.py.
         # Not 0.0: an unpriced call is not a free one.
         cost_usd = call_record.cost_usd if call_record is not None else None

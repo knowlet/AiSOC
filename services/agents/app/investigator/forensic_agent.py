@@ -18,8 +18,7 @@ from typing import Any
 import structlog
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from app.core.cost_telemetry import record_llm_call
-from app.llm import safe_ainvoke
+from app.llm import InvocationCost, safe_ainvoke
 from app.llm.factory import make_chat_model, resolve_model_alias
 from app.llm.prompt_registry import prompt_text
 from app.prompt_serialization import summarize_structure_for_llm
@@ -111,20 +110,16 @@ async def _llm_forensic(state: InvestigatorState) -> dict[str, Any]:
 
     t0 = time.monotonic()
     try:
-        response = await safe_ainvoke(llm, messages)
+        cost = InvocationCost(step="forensic", tool="llm.forensic")
+        response = await safe_ainvoke(llm, messages, invocation_cost=cost)
         content = response.content
         latency_ms = int((time.monotonic() - t0) * 1000)
         tokens = 0
         if hasattr(response, "response_metadata"):
             tokens = response.response_metadata.get("token_usage", {}).get("total_tokens", 0) or 0
-        # Tier 1.6: record cost telemetry on the active CostTracker.
-        call_record = record_llm_call(
-            response,
-            model=model,
-            latency_ms=latency_ms,
-            step="forensic",
-            tool="llm.forensic",
-        )
+        call_record = cost.record
+        if call_record is not None:
+            tokens = call_record.prompt_tokens + call_record.completion_tokens
         # None when nothing could price the call — see app/core/gateway_cost.py.
         # Not 0.0: an unpriced call is not a free one.
         cost_usd = call_record.cost_usd if call_record is not None else None

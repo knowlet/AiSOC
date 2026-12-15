@@ -12,6 +12,7 @@ leaking raw payloads to a third-party model.
 from .contract import (
     AGENTS_LLM_CONTRACT_ENFORCED_ENV,
     CONTRACT_DICT_KEY_BLOCKLIST,
+    InvocationCost,
     LLMContractViolation,
     LLMInputContract,
     classify_message,
@@ -26,6 +27,7 @@ from .contract import (
 __all__ = [
     "AGENTS_LLM_CONTRACT_ENFORCED_ENV",
     "CONTRACT_DICT_KEY_BLOCKLIST",
+    "InvocationCost",
     "LLMContractViolation",
     "LLMInputContract",
     "classify_message",

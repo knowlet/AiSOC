@@ -31,11 +31,12 @@ import json
 import os
 import time
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.messages import AIMessage
 
-from app.core.cost_telemetry import record_llm_call
+from app.core.cost_telemetry import CallRecord, record_llm_call
 from app.llm.cloud_auth import resolve_request_headers
 from app.llm.credential_transport import auth_headers
 from app.llm.response_cache import ResponseCache
@@ -172,15 +173,35 @@ def _cap_prompt_bytes(messages: list[Any]) -> list[Any]:
     return out
 
 
-async def safe_ainvoke(llm: Any, messages: Iterable[Any], *, cache_response: bool = True, **kwargs: Any) -> Any:
+@dataclass
+class InvocationCost:
+    """Optional per-invocation receipt for audit callers; never sent to the model."""
+
+    step: str
+    tool: str
+    record: CallRecord | None = None
+
+
+async def safe_ainvoke(
+    llm: Any,
+    messages: Iterable[Any],
+    *,
+    cache_response: bool = True,
+    invocation_cost: InvocationCost | None = None,
+    **kwargs: Any,
+) -> Any:
     """Validate ``messages`` against the contract, then call ``llm.ainvoke``.
 
     All callsites in ``services/agents`` MUST route through this function
     (or :func:`safe_astream` for streaming) so the contract is uniformly
     enforced. Raises :class:`LLMContractViolation` on contract breach.
     Callers that validate provider metadata (such as the finish reason) must
-    bypass the text-only cache with ``cache_response=False``.
+    bypass the text-only cache with ``cache_response=False``. The optional
+    receipt exposes the very same record written to the tracker; cache hits
+    leave it empty because they do not call the provider.
     """
+    if invocation_cost is not None:
+        invocation_cost.record = None
     materialised = list(messages)
     LLMInputContract.validate(materialised)
     materialised = _cap_prompt_bytes(materialised)
@@ -217,7 +238,15 @@ async def safe_ainvoke(llm: Any, messages: Iterable[Any], *, cache_response: boo
     # Record token/cost against the active CostTracker (no-op if none bound), so
     # the high-volume auto-triage path is finally visible in the cost dashboard.
     try:
-        record_llm_call(result, model=model, latency_ms=latency_ms)
+        record = record_llm_call(
+            result,
+            model=model,
+            latency_ms=latency_ms,
+            step=invocation_cost.step if invocation_cost else None,
+            tool=invocation_cost.tool if invocation_cost else None,
+        )
+        if invocation_cost is not None:
+            invocation_cost.record = record
     except Exception:  # noqa: BLE001 — telemetry must never break an LLM call
         pass
 
