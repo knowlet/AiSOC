@@ -81,8 +81,21 @@ so it sets no risk score: tags read `darkeye:<product>:<category>`, the
 ransomware groups land in `classification.threat_actors`, and the counts and
 dates in `dark_web`.
 
-Configure only the providers you have access to. The orchestrator logs which
-providers are active at startup.
+Configure only the providers you have access to. In Docker Compose the
+enrichment service runs under the `full` profile; setting a key in `.env`
+alone does not start it. Startup logs indicate whether each provider has a
+non-empty key, not whether the provider authenticated or returned data.
+After changing a key, recreate the enrichment container so it receives the
+new environment.
+
+An authenticated enrichment result identifies successful data sources in
+`sources` (including their `cached` flag). Provider lookup errors are
+reported in `enrichment_errors`; partial success still returns HTTP 200.
+An unconfigured provider remains a no-op. A result with no sources is not a
+verified clean verdict. Use an authorized request with `force: true` to
+bypass the existing cache when validating a newly configured provider.
+The existing cache TTL still applies to partial results; no automatic
+provider retry or quota expansion is introduced by this behavior.
 
 ### Retired providers
 
@@ -181,7 +194,7 @@ POST /enrich
 Content-Type: application/json
 
 {
-  "type": "ip" | "domain" | "url" | "hash",
+  "ioc_type": "ip" | "domain" | "url" | "hash",
   "value": "8.8.8.8",
   "force": false
 }
@@ -195,7 +208,7 @@ Response: a JSON-encoded `EnrichmentResult`.
 POST /enrich/bulk
 ```
 
-Takes a list of the same objects and returns a list of results.
+Takes an object with an `items` array containing the same request objects and returns an object with `results`, `total`, and `errors`.
 
 ### Health
 
@@ -203,7 +216,7 @@ Takes a list of the same objects and returns a list of results.
 GET /health
 ```
 
-Returns `200 OK` once the cache and at least one provider are reachable.
+Returns `200 OK` when the HTTP service is responding. This is a liveness check, not a test of provider credentials or upstream connectivity.
 
 ---
 

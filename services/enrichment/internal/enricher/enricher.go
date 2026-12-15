@@ -3,6 +3,7 @@ package enricher
 import (
 	"context"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -192,14 +193,15 @@ type fanOutTask struct {
 	fn   func() (*EnrichmentResult, error)
 }
 
-// runFanOut executes all tasks concurrently and collects the non-nil results.
-// Errors are logged but never short-circuit the fan-out — a single failing
-// provider must not poison the merged result.
-func runFanOut(ctx context.Context, ioc string, tasks []fanOutTask) []*EnrichmentResult {
+// runFanOut executes all tasks concurrently and merges successful results.
+// Keep failed providers visible without counting them as corroborating sources
+// or copying vendor response bodies into the caller-visible result.
+func runFanOut(ctx context.Context, iocType IOCType, ioc string, tasks []fanOutTask) *EnrichmentResult {
 	var (
 		wg      sync.WaitGroup
 		mu      sync.Mutex
 		results = make([]*EnrichmentResult, 0, len(tasks))
+		failures []string
 	)
 
 	for _, t := range tasks {
@@ -210,6 +212,9 @@ func runFanOut(ctx context.Context, ioc string, tasks []fanOutTask) []*Enrichmen
 			r, err := t.fn()
 			if err != nil {
 				log.Warn().Err(err).Str("source", t.name).Str("ioc", ioc).Msg("Enrichment failed")
+				mu.Lock()
+				failures = append(failures, t.name+": lookup failed")
+				mu.Unlock()
 				return
 			}
 			if r == nil {
@@ -222,7 +227,10 @@ func runFanOut(ctx context.Context, ioc string, tasks []fanOutTask) []*Enrichmen
 	}
 	wg.Wait()
 	_ = ctx
-	return results
+	sort.Strings(failures)
+	merged := mergeResults(iocType, ioc, results)
+	merged.EnrichmentErrors = append(merged.EnrichmentErrors, failures...)
+	return merged
 }
 
 // enrichIP fans out to every IP-capable source in parallel.
@@ -245,7 +253,7 @@ func (e *Enricher) enrichIP(ctx context.Context, ip string) (*EnrichmentResult, 
 		{"crowdstrike-intel", func() (*EnrichmentResult, error) { return e.csIntelClient.EnrichIP(ctx, ip) }},
 		{"threatintel", func() (*EnrichmentResult, error) { return e.tiClient.EnrichIP(ctx, ip) }},
 	}
-	return mergeResults(IOCTypeIP, ip, runFanOut(ctx, ip, tasks)), nil
+	return runFanOut(ctx, IOCTypeIP, ip, tasks), nil
 }
 
 func (e *Enricher) enrichDomain(ctx context.Context, domain string) (*EnrichmentResult, error) {
@@ -264,7 +272,7 @@ func (e *Enricher) enrichDomain(ctx context.Context, domain string) (*Enrichment
 		{"darkeye", func() (*EnrichmentResult, error) { return e.darkeyeClient.EnrichDomain(ctx, domain) }},
 		{"threatintel", func() (*EnrichmentResult, error) { return e.tiClient.EnrichDomain(ctx, domain) }},
 	}
-	return mergeResults(IOCTypeDomain, domain, runFanOut(ctx, domain, tasks)), nil
+	return runFanOut(ctx, IOCTypeDomain, domain, tasks), nil
 }
 
 func (e *Enricher) enrichHash(ctx context.Context, hash string) (*EnrichmentResult, error) {
@@ -278,7 +286,7 @@ func (e *Enricher) enrichHash(ctx context.Context, hash string) (*EnrichmentResu
 		{"crowdstrike-intel", func() (*EnrichmentResult, error) { return e.csIntelClient.EnrichHash(ctx, hash) }},
 		{"threatintel", func() (*EnrichmentResult, error) { return e.tiClient.EnrichHash(ctx, hash) }},
 	}
-	return mergeResults(IOCTypeHash, hash, runFanOut(ctx, hash, tasks)), nil
+	return runFanOut(ctx, IOCTypeHash, hash, tasks), nil
 }
 
 func (e *Enricher) enrichURL(ctx context.Context, rawURL string) (*EnrichmentResult, error) {
@@ -290,7 +298,7 @@ func (e *Enricher) enrichURL(ctx context.Context, rawURL string) (*EnrichmentRes
 		{"mandiant", func() (*EnrichmentResult, error) { return e.mandiantClient.EnrichURL(ctx, rawURL) }},
 		{"threatintel", func() (*EnrichmentResult, error) { return e.tiClient.EnrichURL(ctx, rawURL) }},
 	}
-	return mergeResults(IOCTypeURL, rawURL, runFanOut(ctx, rawURL, tasks)), nil
+	return runFanOut(ctx, IOCTypeURL, rawURL, tasks), nil
 }
 
 // mergeResults combines results from multiple sources into a single enriched IOC.

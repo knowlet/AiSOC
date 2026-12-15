@@ -2,11 +2,11 @@ package enricher
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 )
@@ -198,7 +198,7 @@ func (c *VirusTotalClient) EnrichURL(ctx context.Context, rawURL string) (*Enric
 	}
 
 	// VT requires URL ID (base64url encoded without padding)
-	urlID := url.QueryEscape(rawURL)
+	urlID := base64.RawURLEncoding.EncodeToString([]byte(rawURL))
 	resp, err := c.get(ctx, fmt.Sprintf("/urls/%s", urlID))
 	if err != nil {
 		return nil, err
