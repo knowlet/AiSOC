@@ -208,7 +208,8 @@ Response: a JSON-encoded `EnrichmentResult`.
 POST /enrich/bulk
 ```
 
-Takes an object with an `items` array containing the same request objects and returns an object with `results`, `total`, and `errors`.
+Takes an object with an `items` array containing the same request objects and
+returns an object with `results`, `total`, and `errors`.
 
 ### Health
 
@@ -216,7 +217,8 @@ Takes an object with an `items` array containing the same request objects and re
 GET /health
 ```
 
-Returns `200 OK` when the HTTP service is responding. This is a liveness check, not a test of provider credentials or upstream connectivity.
+Returns `200 OK` when the HTTP service is responding. This is a liveness
+check, not a test of provider credentials or upstream connectivity.
 
 ---
 

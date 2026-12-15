@@ -198,9 +198,9 @@ type fanOutTask struct {
 // or copying vendor response bodies into the caller-visible result.
 func runFanOut(ctx context.Context, iocType IOCType, ioc string, tasks []fanOutTask) *EnrichmentResult {
 	var (
-		wg      sync.WaitGroup
-		mu      sync.Mutex
-		results = make([]*EnrichmentResult, 0, len(tasks))
+		wg       sync.WaitGroup
+		mu       sync.Mutex
+		results  = make([]*EnrichmentResult, 0, len(tasks))
 		failures []string
 	)
 

@@ -16,10 +16,10 @@ func TestFanOutReportsProviderFailuresWithoutInventingEvidence(t *testing.T) {
 	skipped := func() (*EnrichmentResult, error) { return nil, nil }
 	good := func() (*EnrichmentResult, error) {
 		return &EnrichmentResult{
-			IOCType: IOCTypeDomain,
-			Value: "example.com",
+			IOCType:   IOCTypeDomain,
+			Value:     "example.com",
 			RiskScore: 25,
-			Sources: []EnrichmentSource{{Name: "configured-provider"}},
+			Sources:   []EnrichmentSource{{Name: "configured-provider"}},
 		}, nil
 	}
 	result := runFanOut(context.Background(), IOCTypeDomain, "example.com", []fanOutTask{
@@ -68,7 +68,7 @@ func TestVirusTotalURLUsesUnpaddedBase64URLID(t *testing.T) {
 		}
 		return &http.Response{
 			StatusCode: http.StatusOK,
-			Body: io.NopCloser(strings.NewReader(`{"data":{"attributes":{"last_analysis_stats":{"harmless":10,"malicious":1}}}}`)),
+			Body:       io.NopCloser(strings.NewReader(`{"data":{"attributes":{"last_analysis_stats":{"harmless":10,"malicious":1}}}}`)),
 		}, nil
 	})
 	result, err := client.EnrichURL(context.Background(), rawURL)
